@@ -67,7 +67,7 @@ Tyranor-Next-ShiinaRio/
 
 ## 本地构建与验证
 
-前置依赖：**.NET 10 SDK（含 `android` 工作负载）**、**JDK 17**、**Android SDK（含 API 36 平台与 build-tools）**、**Python 3.10+**。
+前置依赖为 **.NET 10 SDK（含 `android` 工作负载）**、**JDK 17**、**Android SDK（含 API 36 平台与 build-tools）** 和 **Python 3.10+**。从 OpenShiina 0.9.0 起，构建还需要 **Android NDK、CMake 3.20+ 和 Ninja**，默认将 arm64-v8a 与 x86_64 的 C++ 引擎一同打包。
 
 ```bash
 # 1. 在仓库外部克隆锁定版本的 OpenShiina

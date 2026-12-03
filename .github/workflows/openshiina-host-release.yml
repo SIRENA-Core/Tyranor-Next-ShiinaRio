@@ -88,7 +88,7 @@ jobs:
           python3 tools/openshiina/export-catalog.py --source "${{ runner.temp }}/openshiina-src" --check
           dotnet test engine/openshiina/host-apk/Tyranor.OpenShiina.Host.Tests/Tyranor.OpenShiina.Host.Tests.csproj -c Release
 
-      - name: 安装 Android 工作负载与 SDK 依赖
+      - name: 安装 Android 与原生构建依赖
         run: |
           dotnet workload install android
           dotnet build engine/openshiina/host-apk/Tyranor.OpenShiina.Host/Tyranor.OpenShiina.Host.csproj \
@@ -97,6 +97,7 @@ jobs:
             -p:AndroidSdkDirectory="$ANDROID_HOME" \
             -p:AcceptAndroidSDKLicenses=true \
             -p:OpenShiinaSource="${{ runner.temp }}/openshiina-src"
+          command -v ninja >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ninja-build)
 
       - name: 构建并校验外置宿主 APK
         env:

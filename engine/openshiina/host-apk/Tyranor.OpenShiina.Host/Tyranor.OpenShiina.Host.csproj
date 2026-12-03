@@ -33,6 +33,10 @@
     <AndroidAsset Include="$(MSBuildThisFileDirectory)../../games.json" LogicalName="tyn/games.json" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(OpenShiinaNativeRoot)' != ''">
+    <AndroidNativeLibrary Include="$(OpenShiinaNativeRoot)/*/libopenshiina_engine.so" />
+  </ItemGroup>
+
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit" Value="0" />
   </ItemGroup>

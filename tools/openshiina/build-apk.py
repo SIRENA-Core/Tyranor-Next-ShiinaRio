@@ -37,6 +37,14 @@ verify_upstream_mod = _load_tool("verify-upstream.py", "verify_upstream_build")
 export_catalog_mod = _load_tool("export-catalog.py", "export_catalog_build")
 check_manifest_mod = _load_tool("check-host-manifest.py", "check_manifest_build")
 
+ANDROID_ABIS = {
+    "android-arm64": "arm64-v8a",
+    "android-x64": "x86_64",
+    "android-arm": "armeabi-v7a",
+    "android-x86": "x86",
+}
+DEFAULT_RIDS = "android-arm64;android-x64"
+
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="构建并校验 Tyranor-Next-ShiinaRio 宿主 APK")
@@ -103,6 +111,40 @@ def find_java_home(explicit: Path | None) -> Path:
         if jdks:
             return jdks[0]
     raise FileNotFoundError("找不到 JDK 17，请设置 JAVA_HOME 或传递 --java-home")
+
+
+def find_ndk_toolchain(android_sdk: Path) -> Path:
+    toolchain = Path("build/cmake/android.toolchain.cmake")
+    for env_var in ("ANDROID_NDK_LATEST_HOME", "ANDROID_NDK_HOME", "ANDROID_NDK_ROOT"):
+        if (value := os.environ.get(env_var)) and (candidate := Path(value) / toolchain).is_file():
+            return candidate.resolve()
+
+    ndk_dir = android_sdk / "ndk"
+    if ndk_dir.is_dir():
+        versions = [path for path in ndk_dir.iterdir() if all(part.isdecimal() for part in path.name.split("."))]
+        for directory in sorted(versions, key=lambda path: tuple(map(int, path.name.split("."))), reverse=True):
+            if (candidate := directory / toolchain).is_file():
+                return candidate.resolve()
+    raise FileNotFoundError("找不到 Android NDK CMake 工具链，请在 Android SDK 中安装 NDK")
+
+
+def build_native_engine(source_dir: Path, native_root: Path, android_sdk: Path, abis: tuple[str, ...]) -> None:
+    """按上游 Android 构建参数编译 C++ 后端，产物按 ABI 写入外部目录。"""
+    cmake = shutil.which("cmake")
+    if not cmake or not shutil.which("ninja"):
+        raise FileNotFoundError("构建 OpenShiina C++ 引擎需要 CMake 和 Ninja")
+    toolchain = find_ndk_toolchain(android_sdk)
+    for abi in abis:
+        build_dir = native_root / abi
+        subprocess.run(
+            [
+                cmake, "-S", str(source_dir / "native"), "-B", str(build_dir), "-G", "Ninja",
+                f"-DCMAKE_TOOLCHAIN_FILE={toolchain}", f"-DANDROID_ABI={abi}",
+                "-DANDROID_PLATFORM=android-24", "-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release",
+            ],
+            check=True,
+        )
+        subprocess.run([cmake, "--build", str(build_dir), "--target", "openshiina_engine"], check=True)
 
 
 def find_build_tool(android_sdk: Path, name: str) -> Path:
@@ -174,8 +216,8 @@ def ensure_dev_keystore(build_root: Path, java_home: Path) -> tuple[Path, str, s
     return keystore, store_pass, key_alias, key_pass
 
 
-def verify_apk_contents(apk_path: Path, catalog_path: Path, lock: dict) -> None:
-    """校验编译出的 APK 包含 byte-equal games.json 与上游 Formats.Json。"""
+def verify_apk_contents(apk_path: Path, catalog_path: Path, lock: dict, native_abis: tuple[str, ...]) -> None:
+    """校验 APK 中的目录资源和目标 ABI 的原生库。"""
     expected_catalog = catalog_path.read_bytes()
     asset_rel = lock.get("catalog", {}).get("assetPath", "assets/tyn/games.json")
     with zipfile.ZipFile(apk_path, "r") as zf:
@@ -189,6 +231,10 @@ def verify_apk_contents(apk_path: Path, catalog_path: Path, lock: dict) -> None:
             )
         if "assets/Formats.Json" not in names:
             raise RuntimeError("APK 缺少上游格式数据库 assets/Formats.Json")
+        for abi in native_abis:
+            library = f"lib/{abi}/libopenshiina_engine.so"
+            if library not in names:
+                raise RuntimeError(f"APK 缺少 OpenShiina C++ 引擎：{library}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -235,6 +281,17 @@ def main(argv: list[str] | None = None) -> int:
         artifacts_dir.mkdir(parents=True, exist_ok=True)
         publish_dir.mkdir(parents=True, exist_ok=True)
 
+        native_root: Path | None = None
+        native_abis: tuple[str, ...] = ()
+        if (source_dir / "src/OpenShiina.App/NativeGameThread.cs").is_file():
+            rids = (args.rids or DEFAULT_RIDS).split(";")
+            for rid in rids:
+                if rid not in ANDROID_ABIS:
+                    raise ValueError(f"未知的 Android RuntimeIdentifier：{rid!r}")
+            native_abis = tuple(dict.fromkeys(ANDROID_ABIS[rid] for rid in rids))
+            native_root = build_root / "native" / "+".join(native_abis)
+            build_native_engine(source_dir, native_root, android_sdk, native_abis)
+
         env = os.environ.copy()
         env["ANDROID_HOME"] = str(android_sdk)
         env["ANDROID_SDK_ROOT"] = str(android_sdk)
@@ -274,7 +331,9 @@ def main(argv: list[str] | None = None) -> int:
             "-p:AndroidSigningKeyPass=env:TYN_ANDROID_KEY_PASS",
         ]
         if args.rids:
-            cmd.append(f"-p:HostRuntimeIdentifiers={args.rids}")
+            cmd.append(f"-p:HostRuntimeIdentifiers={args.rids.replace(';', '%3B')}")
+        if native_root is not None:
+            cmd.append(f"-p:OpenShiinaNativeRoot={native_root}")
 
         proc = subprocess.run(cmd, env=env, check=False)
         if proc.returncode != 0:
@@ -304,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError(f"apksigner verify 失败：{verify_sig.stderr or verify_sig.stdout}")
 
         check_manifest_mod.check_apk_with_aapt2(apk_path, aapt2, LOCK_PATH)
-        verify_apk_contents(apk_path, GAMES_CATALOG_PATH, lock)
+        verify_apk_contents(apk_path, GAMES_CATALOG_PATH, lock, native_abis)
 
         if args.output_apk is not None:
             out_path = args.output_apk.resolve()
