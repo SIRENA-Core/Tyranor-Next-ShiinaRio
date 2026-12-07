@@ -4,8 +4,8 @@
   "upstream": {
     "repo": "https://github.com/kagaminehaku/OpenShiina.git",
     "branch": "master",
-    "commit": "0620c65c98b0abae859da8c83562176d7e11721e",
-    "tag": "v0.9.0",
+    "commit": "e70bfb40cec690cf75bb8e3d96004603da488253",
+    "tag": "v0.9.1.2",
     "license": "GPL-3.0-or-later"
   },
   "patches": {

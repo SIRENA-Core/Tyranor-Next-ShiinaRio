@@ -20,6 +20,8 @@ public sealed class TyranorShiinaRioApp : global::Avalonia.Application
     {
         if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
+            // GameView 按安全区调整触控栏和帧率浮层，游戏画面可延伸到屏幕边缘。
+            TopLevel.SetAutoSafeAreaPadding(RootHost, false);
             singleView.MainView = RootHost;
         }
         base.OnFrameworkInitializationCompleted();
