@@ -12,7 +12,6 @@ using NAudio.Wave;
 using OpenShiina.App;
 using OpenShiina.Archives;
 using OpenShiina.Game;
-using OpenShiina.Gpu;
 using OpenShiina.Localization;
 using Tyranor.OpenShiina.Host.Shared;
 
@@ -128,9 +127,8 @@ public sealed class TyranorShiinaRioActivity : AvaloniaMainActivity
         PlayerPlatform.EnsureFileAccessAsync = static () => Task.FromResult(true);
         PlayerPlatform.OpenFolder = null;
 
-        PlayerSettings.AcceleratorFactory = string.Equals(launch.Renderer, "Cpu", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : static () => (VulkanAccelerator.TryCreate(out string? error), error);
+        // 上游 Android 不读取 GpuMode，按本次启动请求显式选择原生引擎的 GPU 模式。
+        global::System.Environment.SetEnvironmentVariable("OPENSHIINA_GPU", launch.Renderer == "Gpu" ? "1" : "0");
 
         if (Avalonia.Application.Current is { } app)
         {

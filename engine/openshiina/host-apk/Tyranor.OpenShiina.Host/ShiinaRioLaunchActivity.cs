@@ -22,6 +22,8 @@ public sealed class ShiinaRioLaunchActivity : Activity
 {
     private ShiinaRioRequest? _pendingRequest;
     private bool _askedStoragePermission;
+    private static readonly SemaphoreSlim MigrationLock = new(1, 1);
+    private int _launchVersion;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -54,6 +56,7 @@ public sealed class ShiinaRioLaunchActivity : Activity
 
     private void HandleIntent(Intent? intent)
     {
+        _launchVersion++;
         if (intent is null || intent.Action != ShiinaRioContract.ActionLaunch)
         {
             ShowErrorAndFinish(FormatErrorMessage(Resource.String.err_invalid_request, intent?.Action ?? "missing action"));
@@ -107,13 +110,31 @@ public sealed class ShiinaRioLaunchActivity : Activity
         return ShiinaRioCatalog.Parse(reader.ReadToEnd());
     }
 
-    private void StartGameProcess(ShiinaRioRequest request)
+    private async void StartGameProcess(ShiinaRioRequest request)
     {
+        var version = _launchVersion;
         try
         {
-            var externalRoot = GetExternalFilesDir(null)?.AbsolutePath
-                ?? throw new InvalidOperationException("外部应用目录不可用");
-            var dataRoot = Path.Combine(externalRoot, "games", request.GameKey, "openshiina-data");
+            var externalRoot = GetExternalFilesDir(null)?.AbsolutePath;
+            string dataRoot;
+            await MigrationLock.WaitAsync();
+            try
+            {
+                if (version != _launchVersion || IsFinishing || IsDestroyed)
+                {
+                    return;
+                }
+                dataRoot = await Task.Run(() => ShiinaRioSaveMigration.Prepare(
+                    request.GameDir, request.GameKey, externalRoot));
+            }
+            finally
+            {
+                MigrationLock.Release();
+            }
+            if (version != _launchVersion || IsFinishing || IsDestroyed)
+            {
+                return;
+            }
             ShiinaRioPlayerConfig.WriteSettingsFile(dataRoot, request.Settings, request.Locale);
 
             var launch = new Intent(this, typeof(TyranorShiinaRioActivity));
@@ -137,7 +158,10 @@ public sealed class ShiinaRioLaunchActivity : Activity
         }
         catch (Exception ex)
         {
-            ShowErrorAndFinish(FormatErrorMessage(Resource.String.err_open_failed, ex.Message));
+            if (version == _launchVersion)
+            {
+                ShowErrorAndFinish(FormatErrorMessage(Resource.String.err_open_failed, ex.Message));
+            }
         }
     }
 

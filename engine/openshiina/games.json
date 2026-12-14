@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "engine": "openshiina",
   "formatsVersion": 149,
-  "upstreamCommit": "e70bfb40cec690cf75bb8e3d96004603da488253",
-  "upstreamTag": "v0.9.1.2",
+  "upstreamCommit": "c7338524143a2bbfece590040d061dc5964f5d17",
+  "upstreamTag": "v0.9.2",
   "genericSchemes": [
     "ShiinaRio v2.34 and older",
     "ShiinaRio v2.36-2.38"

@@ -21,7 +21,7 @@ Tyranor-Next-ShiinaRio/
 
 - **每次发版自动同步上游**：推送 `v*` 标签或通过 `Build OpenShiina Host APK` 工作流传入 `release_tag` 触发发版时，会自动调用 [`tools/openshiina/sync-upstream.py`](tools/openshiina/sync-upstream.py) 拉取 `kagaminehaku/OpenShiina` 最新提交（或指定 `target_commit`）、重放补丁队列、刷新 `engine/openshiina/games.json` 并更新 [`engine/openshiina/source-lock.json`](engine/openshiina/source-lock.json) 的提交与版本号，在通过全量测试与 APK 签名/清单校验后回写 `main` 并发布 Release。
 - 当前锁定基准：`kagaminehaku/OpenShiina` 提交 [`14a24de703fb`](https://github.com/kagaminehaku/OpenShiina/tree/14a24de703fb77c743ea6e0328f8e69fa26f3127)（标签 `v0.8.7`，协议 `GPL-3.0-or-later`）。
-- 本仓库**不拷贝上游源码**。宿主层直接通过公开 API 对接 `OpenShiina.App` / `OpenShiina.Core` / `OpenShiina.Gpu`；若后续确需微调上游行为，必须通过 `tools/openshiina/export-patches.py` 导出为 [`engine/openshiina/patches/`](engine/openshiina/patches/README.md) 补丁。
+- 本仓库**不拷贝上游源码**。宿主层直接通过公开 API 对接 `OpenShiina.App` / `OpenShiina.Core` / `OpenShiina.Native`；若后续确需微调上游行为，必须通过 `tools/openshiina/export-patches.py` 导出为 [`engine/openshiina/patches/`](engine/openshiina/patches/README.md) 补丁。
 
 ## 与 Tyranor-Next 的启动契约
 
@@ -41,18 +41,24 @@ Tyranor-Next-ShiinaRio/
 | `com.tyranor.next.extra.SETTINGS_JSON` | `string`（可选），UTF-8 JSON 运行配置 |
 | `com.tyranor.next.extra.LOCALE` | `string`（可选），主程序语言（如 `zh-CN` / `en` / `ja`） |
 
+### 存档与迁移
+
+宿主将 `OPENSHIINA_DATA` 设为 `<游戏根目录>/.tyranor/openshiina/`。存档位于其下的 `scn/<方案目录名>/`。移动或备份游戏时请包含隐藏目录 `.tyranor`。
+
+升级后先在原路径启动一次游戏。宿主按原 `gameKey` 从 `<ExternalFilesDir>/games/<gameKey>/openshiina-data/scn/` 递归复制缺失文件，保留旧档和目标已有文件。每个 `gameKey` 成功迁移一次后写入完成标记，避免重复导入已删除的存档。迁移失败或游戏目录不可写时会提示错误并停止启动，排除问题后可重试。
+
 ### 下发设置项（`SETTINGS_JSON`）
 
-宿主按每款游戏独立的 `OPENSHIINA_DATA` 路径（`<ExternalFilesDir>/games/<gameKey>/openshiina-data/settings.json`）原子落盘配置：
+宿主每次启动时原子写入 `OPENSHIINA_DATA/settings.json`。
 
 | JSON 键 | 类型与可选值 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `renderer` | `"Gpu"` / `"Cpu"` | `"Gpu"` | 渲染后端（Vulkan 加速或纯 CPU） |
+| `renderer` | `"Gpu"` / `"Cpu"` | `"Gpu"` | 请求原生 Vulkan 加速或使用 CPU |
 | `scaling` | `"Sharp"` / `"WholeNumbers"` / `"Smooth"` / `"Nearest"` / `"Fsr"` / `"Anime4K"` | `"Sharp"` | 画面缩放滤镜 |
 | `fsrSharpness` | 整数 `0..20` | `8` | FSR 锐化强度（超出范围自动钳制） |
 | `framePacing` | `"Game"` / `"Display"` | `"Game"` | 帧步调同步策略 |
 | `fileCache` | `"Auto"` / `"Potato"` / `"Low"` / `"Medium"` / `"High"` / `"Max"` | `"Auto"` | 封包文件缓存上限 |
-| `translateX86` | `boolean` | `true` | x86 自定义指令转译 |
+| `translateX86` | `boolean` | `true` | 保留兼容字段，当前原生引擎不读取此设置 |
 | `pauseInBackground` | `boolean` | `true` | 切至后台时自动暂停 |
 | `gameController` | `boolean` | `true` | 启用手柄与触控输入 |
 | `showFrameRate` | `boolean` | `false` | 叠加显示帧率 |

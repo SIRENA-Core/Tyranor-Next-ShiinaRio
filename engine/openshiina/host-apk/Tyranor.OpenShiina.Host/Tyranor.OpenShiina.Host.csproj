@@ -25,7 +25,6 @@
   <ItemGroup Condition="'$(OpenShiinaSource)' != '' and Exists('$(OpenShiinaSource)/src/OpenShiina.App/OpenShiina.App.csproj')">
     <ProjectReference Include="$(OpenShiinaSource)/src/OpenShiina.App/OpenShiina.App.csproj" />
     <ProjectReference Include="$(OpenShiinaSource)/src/OpenShiina.Core/OpenShiina.Core.csproj" />
-    <ProjectReference Include="$(OpenShiinaSource)/src/OpenShiina.Gpu/OpenShiina.Gpu.csproj" />
     <AndroidAsset Include="$(OpenShiinaSource)/src/OpenShiina.Core/Data/Formats.Json" LogicalName="Formats.Json" />
   </ItemGroup>
 
