@@ -1,99 +1,194 @@
-# Tyranor-Next-ShiinaRio
+# Tyranor Next · ShiinaRio
 
-为 [`Tyranor-Next`](https://github.com/Weiss-UltimateSavior/Tyranor-Next) 提供 **ShiinaRio**（[`kagaminehaku/OpenShiina`](https://github.com/kagaminehaku/OpenShiina)）Android 外置引擎宿主 APK 与上游同步工具链，仅聚焦 `Tyranor-Next` 显式启动集成、目录导出、补丁管理与可复现 APK 构建。
+[Tyranor Next](https://github.com/Weiss-UltimateSavior/Tyranor-Next)（TYN）的 **ShiinaRio（椎名里緒）引擎外置宿主**。它是独立的 Android APK，由 TYN 通过 Intent 启动。
 
-## 仓库结构
+引擎来自开源项目 [kagaminehaku/OpenShiina](https://github.com/kagaminehaku/OpenShiina)。构建输入为固定的上游提交加本仓库的宿主工程，[补丁队列](engine/openshiina/patches/README.md)当前为空。
+
+| | |
+| --- | --- |
+| 下载 | [`Tyranor-Next-ShiinaRio.apk`](https://github.com/SIRENA-Core/Tyranor-Next-ShiinaRio/releases/latest/download/Tyranor-Next-ShiinaRio.apk)（固定地址），历史版本见 [Releases](https://github.com/SIRENA-Core/Tyranor-Next-ShiinaRio/releases) |
+| 系统要求 | Android 11 及以上，arm64-v8a 或 x86_64 |
+| 上游版本 | 以 [`source-lock.json`](engine/openshiina/source-lock.json) 的 `upstream.commit` 为准，`upstream.tag` 是该提交最近的标签 |
+| 变更记录 | 各版本说明见 [Releases](https://github.com/SIRENA-Core/Tyranor-Next-ShiinaRio/releases)，仓库初始化记录见 [`CHANGELOG.md`](CHANGELOG.md) |
+
+玩家可只看[安装与启动](#安装与启动)到[常见问题](#常见问题)。开发者请先读[仓库规范](AGENTS.md)和[适配指南](docs/porting-guide.md)。
+
+## 安装与启动
+
+1. 下载并安装宿主 APK。宿主**没有桌面图标**，安装后从 TYN 使用。已装旧版时直接覆盖安装，**不要先卸载**，原因见[从旧版升级](#从旧版升级)。
+2. 将完整的 Windows PC 版游戏放到共享存储，保持原有目录结构。
+3. 在 TYN 中添加游戏目录并扫描，点击识别出的 ShiinaRio 游戏启动。
+4. 首次启动时，按提示授予「所有文件访问权限」。授权后会继续启动。
+
+### 游戏目录要求
+
+TYN 要求以下两项**同时位于游戏根目录**，文件名不区分大小写：
+
+- `RIO.INI`
+- 至少一个有效的 `.war` 封包（文件头为 WARC 1.0–1.7）
+
+以拔作岛为例：
 
 ```text
-Tyranor-Next-ShiinaRio/
-├── engine/openshiina/
-│   ├── source-lock.json          # 锁定 OpenShiina 上游提交、宿主清单契约与目录路径
-│   ├── games.json                # 从上游 Formats.Json 导出的轻量化方案索引（165 个具名方案）
-│   ├── patches/                  # 上游补丁队列（series 与 .patch 文件；当前为空队列）
-│   └── host-apk/                 # .NET 10 Android 外置宿主工程与 xUnit 契约单元测试
-├── tools/openshiina/             # 校验、补丁、目录生成、上游同步、Manifest 检查与 APK 构建脚本
-├── .github/workflows/            # 工具自检、按需上游同步与发版自动同步构建
-├── LICENSE / NOTICE.md           # GPL-3.0 开源许可与第三方组件声明
-└── AGENTS.md                     # AI / 协作者开发与验证规范
+NUKITASHI/
+├── NUKITASHI.exe
+├── NUKITASHI_CHS_20201017.EXE   # 可选，单文件汉化补丁
+├── RIO.INI
+├── NUKITASHI_S.WAR              # 及其余 NUKITASHI_*.WAR
+├── a/                           # 视频
+├── translation/                 # 可选，汉化覆盖文件，由宿主解包生成或自行放入
+└── .tyranor/openshiina/         # 宿主生成的设置、日志和存档
 ```
 
-## 上游同步与发版机制
+`.exe` 仅用于确定游戏方案和读取汉化资源，宿主不会运行它。
 
-- **每次发版自动同步上游**：推送 `v*` 标签或通过 `Build OpenShiina Host APK` 工作流传入 `release_tag` 触发发版时，会自动调用 [`tools/openshiina/sync-upstream.py`](tools/openshiina/sync-upstream.py) 拉取 `kagaminehaku/OpenShiina` 最新提交（或指定 `target_commit`）、重放补丁队列、刷新 `engine/openshiina/games.json` 并更新 [`engine/openshiina/source-lock.json`](engine/openshiina/source-lock.json) 的提交与版本号，在通过全量测试与 APK 签名/清单校验后回写 `main` 并发布 Release。
-- 当前锁定基准：`kagaminehaku/OpenShiina` 提交 [`14a24de703fb`](https://github.com/kagaminehaku/OpenShiina/tree/14a24de703fb77c743ea6e0328f8e69fa26f3127)（标签 `v0.8.7`，协议 `GPL-3.0-or-later`）。
-- 本仓库**不拷贝上游源码**。宿主层直接通过公开 API 对接 `OpenShiina.App` / `OpenShiina.Core` / `OpenShiina.Native`；若后续确需微调上游行为，必须通过 `tools/openshiina/export-patches.py` 导出为 [`engine/openshiina/patches/`](engine/openshiina/patches/README.md) 补丁。
+### 触控操作
 
-## 与 Tyranor-Next 的启动契约
+| 操作 | 作用 |
+| --- | --- |
+| 轻点 | 左键单击 |
+| 按住约 0.3 秒、拖动 | 按住左键、拖拽 |
+| 双指上下滑动 | 滚轮，可打开文本履历 |
+| 系统返回 | 右键 |
+| 右侧栏 | Menu、Auto、Skip（按住）、Log、Aa（译文字号）、Exit，可折叠 |
 
-宿主不注册桌面启动器入口（无 `LAUNCHER` / `MAIN`），仅暴露供 `Tyranor-Next` 显式拉起的组件并在独立的 `:game` 进程中运行游戏：
+## 中文支持
 
-| 字段 | 约定值 / 说明 |
-| :--- | :--- |
-| 包名 / `applicationId` | `com.tyranor.next.shiinario` |
+宿主不附带汉化，也没有联网权限，无法下载上游播放器的共享翻译。可使用以下两类汉化资源：
+
+- **单文件汉化 EXE。** 使用 Enigma Virtual Box（EVB）打包的补丁可直接放在游戏根目录。宿主启动时自动将其中的剧本、图片和字体解包到 `translation/`，后续启动复用已解包的文件。
+- **散装汉化文件。** 将文件放入 `translation/`。只要该目录已有内容且不是宿主解包生成的，宿主就不会改动它，也不再解包汉化 EXE。
+
+### 覆盖顺序
+
+引擎读取封包文件时，按以下顺序使用第一个找到的文件：
+
+1. `translation/` 下与脚本请求路径完全一致的文件
+2. `translation/` 下的同名文件
+3. 游戏原有的 `.WAR` 封包，顺序由脚本决定
+
+散落在游戏根目录的 TXT、S25 或 TTF 不会覆盖封包内容。修改 `translation/` 后须退出并重新启动游戏。
+
+### 限制
+
+- 宿主不运行补丁中的 DLL，依赖 DLL Hook 的功能不会生效。
+- 同时存在多个汉化 EXE 时，优先使用 TYN 指定的文件，其次依据文件名中的中文标记、修改时间选择。建议只保留一个。
+- 解包失败时按原版启动，并将原因写入系统日志。出现日文界面时，先查看[常见问题](#常见问题)。
+- 宿主 v0.1.3 的上游引擎可识别 Big5 和 GBK 编码的剧本。本仓库尚无这两类汉化版的实测记录。
+
+## 存档
+
+存档位于游戏目录内，移动或备份游戏时请包含隐藏目录 `.tyranor`：
+
+```text
+<游戏根目录>/.tyranor/openshiina/scn/<方案目录名>/
+```
+
+方案目录名由引擎的游戏方案决定，其中的非法字符会替换为 `_`。游戏原版 `savedata/` 中的 PC 存档不会自动导入，兼容性未验证。
+
+TYN 的「存档管理」可管理上述存档，要求宿主 v0.1.3 或更高版本。操作前须完全退出游戏，并在「存档管理」中确认已退出。ZIP 须保留方案目录这一层，直接打包的散落存档文件不能恢复。
+
+### 从旧版升级
+
+v0.1.2 及更早版本将存档保存在宿主的应用目录中，卸载宿主会一并删除。升级到 v0.1.3 或更高版本时按以下顺序操作：
+
+1. 覆盖安装新版宿主，不卸载旧版。
+2. **保持游戏目录位置不变**，从 TYN 启动一次，确认能读取旧档。
+3. 完全退出后，再移动或备份游戏目录。移动后在 TYN 中重新扫描。
+
+旧存档按游戏路径查找。升级前已移动过目录时，先移回原路径再启动。迁移只复制缺失的文件，不覆盖新存档，也不删除旧存档。每个游戏路径成功导入一次后不再重复导入。游戏目录不可写或复制失败时，宿主会提示错误并停止启动，处理后可重试。
+
+## 支持的游戏
+
+可识别、可启动和已适配是不同的结论。本节使用以下等级，结论仅适用于列出的游戏版本、宿主版本和范围：
+
+- **未验证**：缺少该版本在宿主上的运行记录。
+- **实验**：仅验证了资源加载、启动或初步运行。
+- **部分**：已验证部分游戏内流程，仍有差异或未测项目。
+- **完整**：所列范围内的原版功能已逐项核对，正常游玩、存档及重启读档均已验证。
+
+### 宿主实测
+
+| 游戏与版本 | 已验证范围 | 已知限制与未测项目 |
+| --- | --- | --- |
+| 拔作岛 / NUKITASHI / 抜きゲーみたいな島に住んでる貧乳はどうすりゃいいですか？<br>Windows PC 日文版 1.02＋善雅鸽汉化组简体中文补丁 20201017 | **部分**，限 v0.1.1 发布前的开发构建。在 MuMu 模拟器（Android 15，x86_64）上验证了汉化解包与复用、中文标题、新游戏、序章连续对话、菜单隐藏与恢复、文本履历和退出。 | v0.1.3 已更换为原生引擎，**尚未复测**。未测试存档与重启读档、设置、选项分支、视频、鉴赏、专属玩法、完整路线、TYN 扫描全流程和真机。见[适配记录](docs/nukitashi.md)。 |
+| 拔作岛 / NUKITASHI（Steam 版） | **不适用**。已检查的 Steam 版使用 Artemis 引擎（`NUKITASHI.pfs`），没有 `RIO.INI` 和 `.WAR` 封包。 | 请勿因主程序同名而将其视为本宿主支持的版本。 |
+| [`games.json`](engine/openshiina/games.json) 中的其他方案 | **未验证** | 未找到宿主运行记录。中文、英文、日文作品名未逐一核实，因此不在此列出。 |
+
+### 上游声称
+
+上游的[兼容性列表](https://github.com/kagaminehaku/OpenShiina/blob/c7338524143a2bbfece590040d061dc5964f5d17/docs/compatibility.md)记录了 164 部作品可通关，包含拔作岛及其续作的日文版。该结论来自上游自己的测试，不代表本宿主、Android 触控或中文补丁已经验证。
+
+[`games.json`](engine/openshiina/games.json) 收录 165 个具名方案和 173 个文件入口，供 TYN 匹配游戏。收录仅表示有对应的解包方案。
+
+## 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| TYN 扫描不到游戏 | 确认添加的是游戏根目录，且 `RIO.INI` 和 `.war` 直接位于其中。部分较早的游戏使用 `<主程序名>.INI`，TYN 目前无法识别。没有 `.war` 的游戏可能使用其他引擎。 |
+| TYN 提示模块版本过旧 | 从上方固定地址下载最新 APK 并覆盖安装。 |
+| 提示启动参数无效 | 更新 TYN 和宿主，重新扫描游戏后再启动。 |
+| 提示无法打开游戏目录 | 检查「所有文件访问权限」、剩余空间和目录是否可写，再确认游戏文件完整。 |
+| 放入汉化补丁后仍为日文 | 确认补丁 EXE 位于游戏根目录。若 `translation/` 中有旧的手动文件，备份后移走再启动。非 EVB 补丁须自行取出资源，依赖 DLL 的补丁可能不受支持。 |
+| 升级后没有旧存档 | 将游戏移回升级前的路径再启动。不要卸载宿主或清除其数据。 |
+| 移动游戏后没有存档 | 确认 `.tyranor` 已随游戏一起移动。部分文件管理器默认不显示该目录。 |
+| 画面异常或卡顿 | 在 TYN 的 ShiinaRio 引擎设置中将渲染器切换为 CPU，再比较结果。 |
+
+反馈问题时，请提供宿主与 TYN 版本、设备型号、游戏和汉化版本、复现步骤，以及 `.tyranor/openshiina/` 中的 `startup.log` 和对应存档目录中的 `engine.log`、`crash.log`（如有）。请勿上传游戏文件。
+
+## 与 Tyranor Next 的约定
+
+宿主仅供 TYN 显式启动，游戏在独立的 `:game` 进程中运行。契约定义见 [`ShiinaRioContract.cs`](engine/openshiina/host-apk/Tyranor.OpenShiina.Host/Shared/ShiinaRioContract.cs)，处理流程见[宿主工程说明](engine/openshiina/host-apk/README.md)。
+
+| 项 | 值 |
+| --- | --- |
+| 包名 | `com.tyranor.next.shiinario` |
 | 启动 Activity（`exported=true`） | `com.tyranor.next.shiinario.ShiinaRioLaunchActivity`（`singleTask`） |
-| 运行 Activity（`exported=false`） | `com.tyranor.next.shiinario.TyranorShiinaRioActivity`（`process=":game"`） |
-| Intent Action | `com.tyranor.next.action.LAUNCH_SHIINARIO` |
-| `com.tyranor.next.extra.PROTOCOL_VERSION` | `int`，固定为 `1` |
-| `com.tyranor.next.extra.ENGINE` | `string`，固定为 `"shiinario"` |
-| `com.tyranor.next.extra.GAME_DIR` | `string`，游戏根目录绝对路径（禁止 `..` 与相对路径） |
-| `com.tyranor.next.extra.LAUNCH_TARGET` | `string`（可选），游戏目录识别出的目标 `.exe`/`.war` 或方案名 |
-| `com.tyranor.next.extra.GAME_KEY` | `string`（可选），`SHA-256("<scheme>\n<canonicalDir>")` 64 位小写 Hex |
-| `com.tyranor.next.extra.SETTINGS_JSON` | `string`（可选），UTF-8 JSON 运行配置 |
-| `com.tyranor.next.extra.LOCALE` | `string`（可选），主程序语言（如 `zh-CN` / `en` / `ja`） |
+| 运行 Activity（`exported=false`） | `com.tyranor.next.shiinario.TyranorShiinaRioActivity`（`:game`） |
+| Action | `com.tyranor.next.action.LAUNCH_SHIINARIO` |
+| 最低宿主版本 | 当前 TYN 要求 `versionCode` ≥ 4（v0.1.3） |
+| 识别清单 | APK 资产 `tyn/games.json`，与仓库中的 [`games.json`](engine/openshiina/games.json) 字节一致 |
 
-### 存档与迁移
+以下 Extra 键均以 `com.tyranor.next.extra.` 为前缀：
 
-宿主将 `OPENSHIINA_DATA` 设为 `<游戏根目录>/.tyranor/openshiina/`。存档位于其下的 `scn/<方案目录名>/`。移动或备份游戏时请包含隐藏目录 `.tyranor`。
+| Extra | 类型 | 说明 |
+| --- | --- | --- |
+| `PROTOCOL_VERSION` | int | 必填，固定为 `1` |
+| `ENGINE` | string | 必填，固定为 `shiinario` |
+| `GAME_DIR` | string | 必填，游戏根目录的绝对路径，拒绝 `.`、`..` 和控制字符 |
+| `LAUNCH_TARGET` | string | 可选，`.exe`／`.war` 文件名或方案名，最长 256 字符，不含路径分隔符 |
+| `GAME_KEY` | string | 可选，16–64 位小写十六进制。宿主校验格式，缺省时自行计算。当前 TYN 不传入 |
+| `GAME_ID`、`GAME_NAME` | string | 可选，TYN 侧的游戏标识和名称 |
+| `SETTINGS_JSON` | string | 可选，见下表，最长 65536 字符 |
+| `LOCALE` | string | 可选，主程序语言，如 `zh-CN`、`ja`、`en` |
 
-升级后先在原路径启动一次游戏。宿主按原 `gameKey` 从 `<ExternalFilesDir>/games/<gameKey>/openshiina-data/scn/` 递归复制缺失文件，保留旧档和目标已有文件。每个 `gameKey` 成功迁移一次后写入完成标记，避免重复导入已删除的存档。迁移失败或游戏目录不可写时会提示错误并停止启动，排除问题后可重试。
+`GAME_KEY` 的计算方式为 `SHA-256("<方案名或启动目标>\n<规范化游戏目录>")`，输出 64 位小写十六进制。该公式用于查找旧存档，不得更改。
 
-### 下发设置项（`SETTINGS_JSON`）
+### 用户设置（`SETTINGS_JSON`）
 
-宿主每次启动时原子写入 `OPENSHIINA_DATA/settings.json`。
+宿主每次启动时将下列设置原子写入 `.tyranor/openshiina/settings.json`。未知枚举值使用默认值，超出范围的数值会被钳制。
 
-| JSON 键 | 类型与可选值 | 默认值 | 说明 |
-| :--- | :--- | :--- | :--- |
-| `renderer` | `"Gpu"` / `"Cpu"` | `"Gpu"` | 请求原生 Vulkan 加速或使用 CPU |
-| `scaling` | `"Sharp"` / `"WholeNumbers"` / `"Smooth"` / `"Nearest"` / `"Fsr"` / `"Anime4K"` | `"Sharp"` | 画面缩放滤镜 |
-| `fsrSharpness` | 整数 `0..20` | `8` | FSR 锐化强度（超出范围自动钳制） |
-| `framePacing` | `"Game"` / `"Display"` | `"Game"` | 帧步调同步策略 |
-| `fileCache` | `"Auto"` / `"Potato"` / `"Low"` / `"Medium"` / `"High"` / `"Max"` | `"Auto"` | 封包文件缓存上限 |
-| `translateX86` | `boolean` | `true` | 保留兼容字段，当前原生引擎不读取此设置 |
-| `pauseInBackground` | `boolean` | `true` | 切至后台时自动暂停 |
-| `gameController` | `boolean` | `true` | 启用手柄与触控输入 |
-| `showFrameRate` | `boolean` | `false` | 叠加显示帧率 |
-| `theme` | `"Shiina"` / `"Parchment"` / `"Graphite"` / `"White"` / `"System"` | `"Shiina"` | 播放器主题 |
-| `language` | `""` / `"zh-CN"` / `"ja"` / `"en"` | `""` | 运行界面语言（留空随主程序） |
+| 字段 | 可选值 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `renderer` | `Gpu`／`Cpu` | `Gpu` | 请求 Vulkan 加速或使用 CPU，实际结果见 `engine.log` |
+| `scaling` | `Sharp`／`WholeNumbers`／`Smooth`／`Nearest`／`Fsr`／`Anime4K` | `Sharp` | 画面缩放滤镜 |
+| `fsrSharpness` | 整数 `0..20` | `8` | FSR 锐化强度 |
+| `framePacing` | `Game`／`Display` | `Game` | 帧节奏跟随游戏或显示刷新率 |
+| `fileCache` | `Auto`／`Potato`／`Low`／`Medium`／`High`／`Max` | `Auto` | 封包文件缓存上限 |
+| `translateX86` | bool | `true` | 仅为兼容旧设置保留，当前原生引擎不读取 |
+| `pauseInBackground` | bool | `true` | 切至后台时暂停 |
+| `gameController` | bool | `true` | 启用手柄与触控输入 |
+| `showFrameRate` | bool | `false` | 显示帧率 |
+| `theme` | `Shiina`／`Parchment`／`Graphite`／`White`／`System` | `Shiina` | 播放器主题 |
+| `language` | 空／`zh-CN`／`ja`／`en` | 空 | 播放器语言，留空时跟随 `LOCALE`。上游播放器并未提供全部语言的界面文本 |
 
-## 游戏识别清单
+## 构建与发布
 
-- [`tools/openshiina/export-catalog.py`](tools/openshiina/export-catalog.py) 从上游 `Formats.Json` 提取 **165 个具名作品方案**与 **173 个文件入口映射**到 [`engine/openshiina/games.json`](engine/openshiina/games.json)，并主动排除 `ShiinaRio v2.34 and older`、`ShiinaRio v2.36-2.38` 两个通用兜底方案，避免静态扫描误匹配。
-- 构建过程会将 `games.json` 打包至 APK `assets/tyn/games.json`，并检验字节完全一致，供 `Tyranor-Next` 侧使用 `check-game-catalog.py` 对齐。
-- **自动识别并托管 EVB 汉化补丁**：启动游戏前自动探测目录顶层 Enigma Virtual Box（`.enigma1`）单文件汉化 EXE，在后台线程无损解包资产至 `<gameDir>/translation/` 并通过 `.tyranor-evb-overlay.json` 实现缓存复用与自动清理；若目录已存在用户手工翻译文件则保留不覆写。
+- **本地构建**：前置条件和命令见[宿主工程说明](engine/openshiina/host-apk/README.md#构建调试-apk)。
+- **发布**：推送 `v*` 标签，或在 [Build OpenShiina Host APK](.github/workflows/openshiina-host-release.yml) 工作流中填写 `release_tag`。流程会同步上游、运行测试、构建并校验 APK，再回写 `main` 和发布 Release。`target_commit` 可指定上游提交，留空则使用上游 `master` 的最新提交。
+- **仅验证构建**：手动运行同一工作流并将 `release_tag` 留空。
+- **单独同步上游**：手动运行 [openshiina-sync-upstream](.github/workflows/openshiina-sync-upstream.yml)，由工作流创建同步 PR。
 
-## 本地构建与验证
+## 许可
 
-前置依赖为 **.NET 10 SDK（含 `android` 工作负载）**、**JDK 17**、**Android SDK（含 API 36 平台与 build-tools）** 和 **Python 3.10+**。从 OpenShiina 0.9.0 起，构建还需要 **Android NDK、CMake 3.20+ 和 Ninja**，默认将 arm64-v8a 与 x86_64 的 C++ 引擎一同打包。
-
-```bash
-# 1. 在仓库外部克隆锁定版本的 OpenShiina
-git -c core.autocrlf=false clone https://github.com/kagaminehaku/OpenShiina.git ../openshiina-src
-git -C ../openshiina-src checkout --detach 14a24de703fb77c743ea6e0328f8e69fa26f3127
-
-# 2. 运行全部单元测试、Manifest 静态校验与目录一致性检查
-python tools/openshiina/check-host-manifest.py
-python tools/openshiina/test-host-manifest.py
-python tools/openshiina/test-upstream-integrity.py
-python tools/openshiina/test-export-catalog.py
-python tools/openshiina/test-sync-upstream.py
-dotnet test engine/openshiina/host-apk/Tyranor.OpenShiina.Host.Tests/Tyranor.OpenShiina.Host.Tests.csproj -c Release
-
-# 3. 构建并校验宿主 APK（全部中间文件均输出到 ../openshiina-build，不污染任一仓库）
-python tools/openshiina/build-apk.py --dev --source ../openshiina-src --build-root ../openshiina-build
-```
-
-正式 Release 构建改用 `--keystore`（或 `ANDROID_KEYSTORE_*` 环境变量）签名。
-
-## 开源许可
-
-本仓库与上游 `OpenShiina` 均遵循 **GPL-3.0** 协议（见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)）。分发构建产物时必须同步提供对应版本的上游 commit、本仓库源码及构建说明。
+本仓库采用 [GPL-3.0](LICENSE)，上游 OpenShiina 采用 GPL-3.0-or-later。第三方组件和对应源码的获取方式见 [`NOTICE.md`](NOTICE.md)。分发 APK 时须同时提供对应版本的上游提交、本仓库源码和构建说明。
