@@ -74,7 +74,7 @@ IllegalStateException: You need to use a Theme.AppCompat theme
 
 ## 复测顺序
 
-1. 使用当前 Release，按[指南第 4 节](porting-guide.md#4-在-tyn-中验收)从 TYN 扫描并启动。
+1. 使用当前 Release，按[指南第 4 节](porting-guide.md#4-构建宿主并在-tyn-中验收)从 TYN 扫描并启动。
 2. 核对中文标题、序章文字和字体，再测试存档、退出和重启读档。
 3. 依次检查设置、选项、视频和鉴赏。
-4. 将结果填入[验收记录](porting-guide.md#验收记录)，更新本文和 README。
+4. 将结果填入[验收证据清单](porting-guide.md#6-验收证据清单)，更新本文和 README。

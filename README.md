@@ -1,24 +1,24 @@
 # Tyranor Next · ShiinaRio
 
-[Tyranor Next](https://github.com/Weiss-UltimateSavior/Tyranor-Next)（TYN）的 **ShiinaRio（椎名里緒）引擎外置宿主**。它是独立的 Android APK，由 TYN 通过 Intent 启动。
+[Tyranor Next](https://github.com/SIRENA-Core/Tyranor-Next)（TYN）的 **ShiinaRio（椎名里緒）引擎外置宿主**：独立的 Android APK，由 TYN 通过 Intent 显式启动，运行基于 ShiinaRio 引擎的视觉小说。
 
-引擎来自开源项目 [kagaminehaku/OpenShiina](https://github.com/kagaminehaku/OpenShiina)。构建输入为固定的上游提交加本仓库的宿主工程，[补丁队列](engine/openshiina/patches/README.md)当前为空。
+引擎核心来自开源项目 [kagaminehaku/OpenShiina](https://github.com/kagaminehaku/OpenShiina)（GPL-3.0-or-later）。构建输入 = 锁定的上游提交 + 补丁队列（[`engine/openshiina/patches/`](engine/openshiina/patches/README.md)，当前为空）+ 宿主工程（[`engine/openshiina/host-apk/`](engine/openshiina/host-apk/README.md)）。
 
-| | |
+| 项 | 说明 |
 | --- | --- |
 | 下载 | [`Tyranor-Next-ShiinaRio.apk`](https://github.com/SIRENA-Core/Tyranor-Next-ShiinaRio/releases/latest/download/Tyranor-Next-ShiinaRio.apk)（固定地址），历史版本见 [Releases](https://github.com/SIRENA-Core/Tyranor-Next-ShiinaRio/releases) |
-| 系统要求 | Android 11 及以上，arm64-v8a 或 x86_64 |
-| 上游版本 | 以 [`source-lock.json`](engine/openshiina/source-lock.json) 的 `upstream.commit` 为准，`upstream.tag` 是该提交最近的标签 |
+| 系统要求 | Android 11（API 30）及以上，`arm64-v8a` 或 `x86_64` |
+| 上游版本 | 以 [`source-lock.json`](engine/openshiina/source-lock.json) 的 `upstream.commit` 为准，`upstream.tag` 为该提交最近的标签 |
 | 变更记录 | 各版本说明见 [Releases](https://github.com/SIRENA-Core/Tyranor-Next-ShiinaRio/releases)，仓库初始化记录见 [`CHANGELOG.md`](CHANGELOG.md) |
 
-玩家可只看[安装与启动](#安装与启动)到[常见问题](#常见问题)。开发者请先读[仓库规范](AGENTS.md)和[适配指南](docs/porting-guide.md)。
+玩家可只看[安装与启动](#安装与启动)到[常见问题](#常见问题)。协作者与开发者请先读[仓库规范](AGENTS.md)和[游戏适配与排查指南](docs/porting-guide.md)。
 
 ## 安装与启动
 
-1. 下载并安装宿主 APK。宿主**没有桌面图标**，安装后从 TYN 使用。已装旧版时直接覆盖安装，**不要先卸载**，原因见[从旧版升级](#从旧版升级)。
-2. 将完整的 Windows PC 版游戏放到共享存储，保持原有目录结构。
+1. 下载并安装宿主 APK。宿主**没有桌面图标**，安装后必须从 TYN 启动。已装旧版时直接覆盖安装，**不要先卸载**，原因见[从旧版升级](#从旧版升级)。
+2. 将合法取得的完整 Windows PC 版游戏放到共享存储，保持原有目录结构。
 3. 在 TYN 中添加游戏目录并扫描，点击识别出的 ShiinaRio 游戏启动。
-4. 首次启动时，按提示授予「所有文件访问权限」。授权后会继续启动。
+4. 首次启动时，按提示授予「所有文件访问权限」，返回后继续启动。
 
 ### 游戏目录要求
 
@@ -40,7 +40,7 @@ NUKITASHI/
 └── .tyranor/openshiina/         # 宿主生成的设置、日志和存档
 ```
 
-`.exe` 仅用于确定游戏方案和读取汉化资源，宿主不会运行它。
+`.exe` 仅用于确定游戏方案和读取汉化资源，宿主不会运行 Windows 程序。
 
 ### 触控操作
 
@@ -56,8 +56,8 @@ NUKITASHI/
 
 宿主不附带汉化，也没有联网权限，无法下载上游播放器的共享翻译。可使用以下两类汉化资源：
 
-- **单文件汉化 EXE。** 使用 Enigma Virtual Box（EVB）打包的补丁可直接放在游戏根目录。宿主启动时自动将其中的剧本、图片和字体解包到 `translation/`，后续启动复用已解包的文件。
-- **散装汉化文件。** 将文件放入 `translation/`。只要该目录已有内容且不是宿主解包生成的，宿主就不会改动它，也不再解包汉化 EXE。
+- **单文件汉化 EXE**：使用 Enigma Virtual Box（EVB）打包的补丁可直接放在游戏根目录。宿主启动时自动将其中的剧本、图片和字体解包到 `translation/`，后续启动复用已解包的文件。
+- **散装汉化文件**：将文件放入 `translation/`。只要该目录已有内容且不是宿主解包生成的，宿主就不会改动它，也不再解包汉化 EXE。
 
 ### 覆盖顺序
 
@@ -90,9 +90,9 @@ TYN 的「存档管理」可管理上述存档，要求宿主 v0.1.3 或更高�
 
 ### 从旧版升级
 
-v0.1.2 及更早版本将存档保存在宿主的应用目录中，卸载宿主会一并删除。升级到 v0.1.3 或更高版本时按以下顺序操作：
+v0.1.2 及更早版本将存档保存在宿主的应用目录中，**卸载宿主会一并删除旧存档**。升级到 v0.1.3 或更高版本时按以下顺序操作：
 
-1. 覆盖安装新版宿主，不卸载旧版。
+1. 直接覆盖安装新版宿主，不要先卸载旧版。
 2. **保持游戏目录位置不变**，从 TYN 启动一次，确认能读取旧档。
 3. 完全退出后，再移动或备份游戏目录。移动后在 TYN 中重新扫描。
 
@@ -100,24 +100,24 @@ v0.1.2 及更早版本将存档保存在宿主的应用目录中，卸载宿主�
 
 ## 支持的游戏
 
-可识别、可启动和已适配是不同的结论。本节使用以下等级，结论仅适用于列出的游戏版本、宿主版本和范围：
+可识别、可启动和已适配是不同结论。下表结论仅适用于列出的游戏版本、宿主版本和实测范围，严格区分**宿主实测**与**上游声称**：
 
-- **未验证**：缺少该版本在宿主上的运行记录。
-- **实验**：仅验证了资源加载、启动或初步运行。
-- **部分**：已验证部分游戏内流程，仍有差异或未测项目。
-- **完整**：所列范围内的原版功能已逐项核对，正常游玩、存档及重启读档均已验证。
+- **未验证**：缺少该版本在 Android 宿主上的运行与实测记录（上游声称或仅桌面端可用均属此类）。
+- **实验**：仅在 Android 宿主上验证了识别、资源加载、启动或进入标题画面。
+- **部分**：已在 Android 宿主上验证游戏内实际游玩流程，但仍有适用组件、路线、语言形态、机型或存读档未覆盖，或存在已知缺陷。
+- **完整**：在声明的发行版、语言与设备范围内，原版全部适用组件（UI、文字动画、热区与输入、专属玩法、音视频、存读档及冷重启恢复）均已逐项对照原版验证通过。
 
 ### 宿主实测
 
-| 游戏与版本 | 已验证范围 | 已知限制与未测项目 |
-| --- | --- | --- |
-| 拔作岛 / NUKITASHI / 抜きゲーみたいな島に住んでる貧乳はどうすりゃいいですか？<br>Windows PC 日文版 1.02＋善雅鸽汉化组简体中文补丁 20201017 | **部分**，限 v0.1.1 发布前的开发构建。在 MuMu 模拟器（Android 15，x86_64）上验证了汉化解包与复用、中文标题、新游戏、序章连续对话、菜单隐藏与恢复、文本履历和退出。 | v0.1.3 已更换为原生引擎，**尚未复测**。未测试存档与重启读档、设置、选项分支、视频、鉴赏、专属玩法、完整路线、TYN 扫描全流程和真机。见[适配记录](docs/nukitashi.md)。 |
-| 拔作岛 / NUKITASHI（Steam 版） | **不适用**。已检查的 Steam 版使用 Artemis 引擎（`NUKITASHI.pfs`），没有 `RIO.INI` 和 `.WAR` 封包。 | 请勿因主程序同名而将其视为本宿主支持的版本。 |
-| [`games.json`](engine/openshiina/games.json) 中的其他方案 | **未验证** | 未找到宿主运行记录。中文、英文、日文作品名未逐一核实，因此不在此列出。 |
+| 作品（中文 / 英文 / 日文）与实测版本 | 配置 / 方案标识 | 宿主实测等级 | 已验证范围 | 已知限制与未测项目 |
+| --- | --- | --- | --- | --- |
+| 拔作岛 / NUKITASHI / 抜きゲーみたいな島に住んでる貧乳はどうすりゃいいですか？<br>Windows PC 日文版 1.02＋善雅鸽汉化组简体中文补丁 20201017 | `Nukige Mitai na Shima ni Sunderu` | **部分**（限 v0.1.1 发布前开发构建） | 在 MuMu 模拟器（Android 15，`x86_64`）上验证了汉化解包与复用、中文标题、新游戏、序章连续对话、菜单隐藏与恢复、文本履历和退出。 | v0.1.3 已更换为原生 C++ 引擎，**尚未复测**。未测试存档与重启读档、设置、选项分支、视频、鉴赏、专属玩法、完整路线、TYN 扫描全流程和真机。详见[拔作岛适配记录](docs/nukitashi.md)。 |
+| 拔作岛 / NUKITASHI（Steam 版） | 无（Artemis 引擎） | **不适用** | 已检查的 Steam 版使用 Artemis 引擎（`NUKITASHI.pfs`），目录中不含 `RIO.INI` 和 `.WAR` 封包。 | 请勿因主程序同样名为 `NUKITASHI.exe` 而将其视为本宿主支持的版本。 |
+| [`games.json`](engine/openshiina/games.json) 中的其他方案 | 其余 164 个具名方案 | **未验证** | 未找到 Android 宿主运行记录。 | 中文、英文、日文作品名未逐一核实，因此不在此列出。 |
 
 ### 上游声称
 
-上游的[兼容性列表](https://github.com/kagaminehaku/OpenShiina/blob/c7338524143a2bbfece590040d061dc5964f5d17/docs/compatibility.md)记录了 164 部作品可通关，包含拔作岛及其续作的日文版。该结论来自上游自己的测试，不代表本宿主、Android 触控或中文补丁已经验证。
+上游的[兼容性列表](https://github.com/kagaminehaku/OpenShiina/blob/c7338524143a2bbfece590040d061dc5964f5d17/docs/compatibility.md)记录了 164 部作品可通关，包含拔作岛及其续作的日文版。该结论来自上游测试，不代表本宿主、Android 触控或中文补丁已经验证。
 
 [`games.json`](engine/openshiina/games.json) 收录 165 个具名方案和 173 个文件入口，供 TYN 匹配游戏。收录仅表示有对应的解包方案。
 
@@ -125,6 +125,7 @@ v0.1.2 及更早版本将存档保存在宿主的应用目录中，卸载宿主�
 
 | 现象 | 处理方法 |
 | --- | --- |
+| 安装后桌面找不到图标 | 预期行为。宿主没有桌面启动入口，请从 Tyranor Next 扫描并启动游戏。 |
 | TYN 扫描不到游戏 | 确认添加的是游戏根目录，且 `RIO.INI` 和 `.war` 直接位于其中。部分较早的游戏使用 `<主程序名>.INI`，TYN 目前无法识别。没有 `.war` 的游戏可能使用其他引擎。 |
 | TYN 提示模块版本过旧 | 从上方固定地址下载最新 APK 并覆盖安装。 |
 | 提示启动参数无效 | 更新 TYN 和宿主，重新扫描游戏后再启动。 |
@@ -134,22 +135,26 @@ v0.1.2 及更早版本将存档保存在宿主的应用目录中，卸载宿主�
 | 移动游戏后没有存档 | 确认 `.tyranor` 已随游戏一起移动。部分文件管理器默认不显示该目录。 |
 | 画面异常或卡顿 | 在 TYN 的 ShiinaRio 引擎设置中将渲染器切换为 CPU，再比较结果。 |
 
-反馈问题时，请提供宿主与 TYN 版本、设备型号、游戏和汉化版本、复现步骤，以及 `.tyranor/openshiina/` 中的 `startup.log` 和对应存档目录中的 `engine.log`、`crash.log`（如有）。请勿上传游戏文件。
+反馈问题时，请提供宿主与 TYN 版本、设备型号与 Android 版本、游戏和汉化版本、复现步骤，以及 `.tyranor/openshiina/` 中的 `startup.log` 和对应存档目录中的 `engine.log`、`crash.log`（如有）。请勿上传游戏文件。
 
 ## 与 Tyranor Next 的约定
 
 宿主仅供 TYN 显式启动，游戏在独立的 `:game` 进程中运行。契约定义见 [`ShiinaRioContract.cs`](engine/openshiina/host-apk/Tyranor.OpenShiina.Host/Shared/ShiinaRioContract.cs)，处理流程见[宿主工程说明](engine/openshiina/host-apk/README.md)。
 
-| 项 | 值 |
+### 基础组件与版本门槛
+
+| 项 | 约定值 / 说明 |
 | --- | --- |
 | 包名 | `com.tyranor.next.shiinario` |
-| 启动 Activity（`exported=true`） | `com.tyranor.next.shiinario.ShiinaRioLaunchActivity`（`singleTask`） |
-| 运行 Activity（`exported=false`） | `com.tyranor.next.shiinario.TyranorShiinaRioActivity`（`:game`） |
-| Action | `com.tyranor.next.action.LAUNCH_SHIINARIO` |
+| 启动 Activity（`exported=true`） | `com.tyranor.next.shiinario.ShiinaRioLaunchActivity`（`singleTask`，无 `MAIN`/`LAUNCHER`） |
+| 运行 Activity（`exported=false`） | `com.tyranor.next.shiinario.TyranorShiinaRioActivity`（`process=":game"`） |
+| Intent Action | `com.tyranor.next.action.LAUNCH_SHIINARIO` |
 | 最低宿主版本 | 当前 TYN 要求 `versionCode` ≥ 4（v0.1.3） |
-| 识别清单 | APK 资产 `tyn/games.json`，与仓库中的 [`games.json`](engine/openshiina/games.json) 字节一致 |
+| 识别清单 | APK 资产 `tyn/games.json`，与仓库中的 [`games.json`](engine/openshiina/games.json) 逐字节一致 |
 
-以下 Extra 键均以 `com.tyranor.next.extra.` 为前缀：
+### 启动 Extra 字段
+
+以下键均以 `com.tyranor.next.extra.` 为前缀：
 
 | Extra | 类型 | 说明 |
 | --- | --- | --- |
@@ -182,9 +187,18 @@ v0.1.2 及更早版本将存档保存在宿主的应用目录中，卸载宿主�
 | `theme` | `Shiina`／`Parchment`／`Graphite`／`White`／`System` | `Shiina` | 播放器主题 |
 | `language` | 空／`zh-CN`／`ja`／`en` | 空 | 播放器语言，留空时跟随 `LOCALE`。上游播放器并未提供全部语言的界面文本 |
 
+## 仓库边界与开发入口
+
+本仓库采用**上游固定提交 + 可选补丁队列 + Android 宿主包装**架构：不拷入上游 OpenShiina 或 TYN 源码，引擎核心通过 [`source-lock.json`](engine/openshiina/source-lock.json) 锁定提交引入；宿主 C# 工程、工具脚本与文档在本仓库直接维护。完整开发规范、适配流程与专题入口如下：
+
+- [仓库规范（`AGENTS.md`）](AGENTS.md)：仓库边界、上游补丁与同步规则、宿主契约与安全边界、验收标准与按改动范围检查表。
+- [游戏适配与排查指南（`docs/porting-guide.md`）](docs/porting-guide.md)：版本核对、识别与 EVB 汉化排查、构建、TYN 验收流程与证据清单。
+- [宿主工程说明](engine/openshiina/host-apk/README.md) · [上游补丁说明](engine/openshiina/patches/README.md)
+- 单作记录：[拔作岛适配记录](docs/nukitashi.md)
+
 ## 构建与发布
 
-- **本地构建**：前置条件和命令见[宿主工程说明](engine/openshiina/host-apk/README.md#构建调试-apk)。
+- **本地构建**：前置条件和完整命令见[宿主工程说明](engine/openshiina/host-apk/README.md#构建调试-apk)与[适配指南](docs/porting-guide.md#4-构建宿主并在-tyn-中验收)。
 - **发布**：推送 `v*` 标签，或在 [Build OpenShiina Host APK](.github/workflows/openshiina-host-release.yml) 工作流中填写 `release_tag`。流程会同步上游、运行测试、构建并校验 APK，再回写 `main` 和发布 Release。`target_commit` 可指定上游提交，留空则使用上游 `master` 的最新提交。
 - **仅验证构建**：手动运行同一工作流并将 `release_tag` 留空。
 - **单独同步上游**：手动运行 [openshiina-sync-upstream](.github/workflows/openshiina-sync-upstream.yml)，由工作流创建同步 PR。
