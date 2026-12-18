@@ -35,6 +35,12 @@ def _git(repo: Path, *args: str) -> str:
 
 class SyncUpstreamTests(unittest.TestCase):
     def test_syncs_new_commit_tag_and_catalog(self) -> None:
+        self._check_catalog_sync(tag_only=False)
+
+    def test_refreshes_stale_branch_in_tag_only_checkout(self) -> None:
+        self._check_catalog_sync(tag_only=True)
+
+    def _check_catalog_sync(self, *, tag_only: bool) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             remote = root / "remote"
@@ -107,6 +113,9 @@ class SyncUpstreamTests(unittest.TestCase):
             )
             catalog_path = root / "games.json"
             checkout = root / "checkout"
+            if tag_only:
+                _git(root, "clone", "--single-branch", "--branch", "v0.8.7", str(remote), str(checkout))
+                _git(checkout, "update-ref", "refs/remotes/origin/master", old_sha)
 
             summary = sync_mod.sync_upstream(
                 checkout,

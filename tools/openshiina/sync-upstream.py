@@ -119,7 +119,11 @@ def sync_upstream(
     run_git(source_dir, ["config", "core.autocrlf", "false"])
 
     if fetch:
-        run_git(source_dir, ["fetch", "--tags", "origin"])
+        # 从标签单独克隆的工作区可能只跟踪该标签，不能依赖默认 refspec 刷新目标分支。
+        fetch_args = ["fetch", "--tags", "origin"]
+        if not target_commit:
+            fetch_args.append(f"+refs/heads/{target_branch}:refs/remotes/origin/{target_branch}")
+        run_git(source_dir, fetch_args)
 
     if target_commit:
         resolved_ref = target_commit
