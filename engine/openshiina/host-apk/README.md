@@ -20,7 +20,7 @@
 
 1. `ShiinaRioLaunchActivity` 从 APK 读取 `tyn/games.json`，校验 Intent，并将 `LAUNCH_TARGET` 解析为游戏方案。
 2. 检查「所有文件访问权限」。授权后继续当前请求。
-3. 准备 `<游戏目录>/.tyranor/openshiina/`，按需迁移旧存档，再原子写入 `settings.json`。失败时显示错误并停止启动。
+3. 准备 `<游戏目录>/savedata/ShiinaRio/`，按需迁移旧存档，再原子写入 `settings.json`。失败时显示错误并停止启动。
 4. `TyranorShiinaRioActivity` 设置 `OPENSHIINA_DATA` 和 `OPENSHIINA_GPU`，加载上游的 `Formats.Json`。
 5. 同步 EVB 汉化资源。失败时记录日志并按原版继续。
 6. 使用已解析的方案打开游戏。没有方案时由 `SchemeDetector` 检查目录。仍无法确定时由上游处理，失败则显示错误。
@@ -31,9 +31,9 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `.tyranor/openshiina/settings.json` | 本次启动的设置 |
-| `.tyranor/openshiina/startup.log` | 播放器启动日志 |
-| `.tyranor/openshiina/scn/<方案目录名>/` | 存档、`engine.log` 和 `crash.log` |
+| `savedata/ShiinaRio/settings.json` | 本次启动的设置 |
+| `savedata/ShiinaRio/startup.log` | 播放器启动日志 |
+| `savedata/ShiinaRio/scn/<方案目录名>/` | 存档、`engine.log` 和 `crash.log` |
 | `translation/` | 汉化覆盖文件 |
 | `translation/.tyranor-evb-overlay.json` | 宿主解包的源文件信息和文件清单 |
 
@@ -54,18 +54,18 @@
 
 ## 存档迁移
 
-v0.1.3 起，存档由以下旧位置迁移到游戏目录：
+首次启动时，存档按以下顺序复制到 `<游戏目录>/savedata/ShiinaRio/scn/`，先复制的优先：
 
-```text
-<ExternalFilesDir>/games/<gameKey>/openshiina-data/scn/
-→ <游戏目录>/.tyranor/openshiina/scn/
-```
+1. `<游戏目录>/.tyranor/openshiina/scn/`（v0.1.3、v0.1.4）
+2. `<ExternalFilesDir>/games/<gameKey>/openshiina-data/scn/`（v0.1.2 及更早）
 
-- 仅复制目标中缺失的文件，保留旧存档和目标已有文件。
-- 每个 `gameKey` 成功导入后写入 `.migrated-scn-v1-<gameKey>`，防止恢复用户已删除的存档。没有旧存档时不写标记。
+- 仅复制目标中缺失的文件，保留旧存档和目标已有文件。`savedata/` 中 `ShiinaRio/` 以外的内容不读写，已有目录的大小写不同时沿用。
+- 每个 `gameKey` 从外部目录成功导入后写入 `.migrated-scn-v1-<gameKey>`，防止恢复用户已删除的存档。旧数据根中的同名标记会一并带到新目录。外部目录没有旧存档时不写此标记。
+- 全部成功后写入 `.migrated-savedata-v1`，没有旧存档时也写。TYN 据此判断新目录是否生效，存在后不再读取 `.tyranor`。
+- 迁移在启动 `:game` 之前完成，并由 `MigrationLock` 串行执行。`TyranorShiinaRioActivity` 拒绝没有完成标记的数据根，避免宿主升级后从最近任务恢复时继续写入旧目录。
 - 中断后可重试。临时文件不会作为存档使用。
 - 拒绝符号链接以及源目录与目标目录重叠的情况。
-- `gameKey` 包含游戏路径，升级前移动过的游戏须先移回原路径。
+- `gameKey` 包含游戏路径，从 v0.1.2 及更早版本升级前移动过的游戏须先移回原路径。
 
 ## 已知限制
 
