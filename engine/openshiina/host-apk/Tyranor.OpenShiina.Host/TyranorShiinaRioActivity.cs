@@ -290,7 +290,9 @@ public sealed class TyranorShiinaRioActivity : AvaloniaMainActivity
         var gameKey = intent.GetStringExtra(ShiinaRioContract.InternalExtraGameKey);
         if (string.IsNullOrWhiteSpace(gameDir)
             || string.IsNullOrWhiteSpace(dataRoot)
-            || string.IsNullOrWhiteSpace(gameKey))
+            || string.IsNullOrWhiteSpace(gameKey)
+            // 宿主升级后从最近任务恢复时，Intent 仍指向旧数据根，须由 TYN 重新启动并迁移。
+            || !ShiinaRioSaveMigration.IsReady(dataRoot))
         {
             return null;
         }

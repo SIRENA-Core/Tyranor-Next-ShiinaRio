@@ -215,9 +215,9 @@ adb -s <serial> shell am start \
 | 汉化未生效 | 日志中的 `status`、`translation/` 来源、相对路径、编码、字体、DLL 依赖 |
 | 触控位置偏移 | 中心和四角的点击位置、黑边、缩放滤镜、刘海区域；仅单个按钮异常时再查脚本热区 |
 | 画面异常 | `engine.log` 中的实际渲染方式，切换 CPU 后的结果，原版同一帧 |
-| 重启后无法读档 | `scn/<方案目录名>/` 是否变化、存档是否写入、原路径下的旧档、TYN 是否已释放存档 |
+| 重启后无法读档 | `savedata/ShiinaRio/.migrated-savedata-v1` 是否存在、`scn/<方案目录名>/` 是否变化、存档是否写入、原路径下的旧档、TYN 是否已释放存档 |
 
-`startup.log` 位于 `.tyranor/openshiina/`，`engine.log` 和 `crash.log` 位于 `.tyranor/openshiina/scn/<方案目录名>/`。
+`startup.log` 位于 `savedata/ShiinaRio/`，`engine.log` 和 `crash.log` 位于 `savedata/ShiinaRio/scn/<方案目录名>/`。v0.1.3 和 v0.1.4 的对应目录为 `.tyranor/openshiina/`。
 
 ### 停止条件
 
