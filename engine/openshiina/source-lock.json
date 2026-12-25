@@ -4,7 +4,7 @@
   "upstream": {
     "repo": "https://github.com/kagaminehaku/OpenShiina.git",
     "branch": "master",
-    "commit": "9bcaf1ab7e2933e18a227f6feb5687ee4257367c",
+    "commit": "b22c4f34634f555a68633c76bee3c679b3382a02",
     "tag": "v0.9.2.1",
     "license": "GPL-3.0-or-later"
   },
@@ -20,8 +20,8 @@
     "launchAction": "com.tyranor.next.action.LAUNCH_SHIINARIO",
     "minSdk": 30,
     "targetSdk": 36,
-    "versionCode": 5,
-    "versionName": "0.1.4",
+    "versionCode": 6,
+    "versionName": "0.1.5",
     "dotNetVersion": "10.0",
     "project": "engine/openshiina/host-apk/Tyranor.OpenShiina.Host/Tyranor.OpenShiina.Host.csproj"
   },
